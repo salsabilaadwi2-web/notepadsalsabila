@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinky Notes - Notepad Cantik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #fff5f7;
+        }
+
+        .pink-gradient {
+            background: linear-gradient(135deg, #ffafbd 0%, #ffc3a0 100%);
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 182, 193, 0.3);
+        }
+
+        textarea {
+            resize: none;
+            scrollbar-width: thin;
+            scrollbar-color: #ffb6c1 transparent;
+        }
+
+        textarea::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        textarea::-webkit-scrollbar-thumb {
+            background-color: #ffb6c1;
+            border-radius: 20px;
+        }
+
+        .btn-pink {
+            background-color: #ff85a1;
+            transition: all 0.3s ease;
+        }
+
+        .btn-pink:hover {
+            background-color: #ff5c8a;
+            transform: translateY(-2px);
+        }
+
+        /* Custom selection color */
+        ::selection {
+            background: #ffb6c1;
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col p-4 md:p-8">
+
+    <div class="max-w-4xl w-full mx-auto flex-1 flex flex-col gap-4">
+        <!-- Header -->
+        <header class="flex items-center justify-between bg-white p-4 rounded-2xl shadow-sm border border-pink-100">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 pink-gradient rounded-xl flex items-center justify-center text-white shadow-md">
+                    <i class="fas fa-pen-nib"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-pink-600 leading-none">Pinky Notes</h1>
+                    <span class="text-xs text-pink-400">Tulis ide manismu di sini</span>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <button onclick="downloadNote()" class="btn-pink text-white px-4 py-2 rounded-xl text-sm font-semibold flex items-center gap-2">
+                    <i class="fas fa-download"></i> <span class="hidden sm:inline">Simpan ke Perangkat</span>
+                </button>
+                <button onclick="clearNote()" class="bg-white border-2 border-pink-200 text-pink-400 px-4 py-2 rounded-xl text-sm font-semibold hover:bg-pink-50 transition-colors">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Editor -->
+        <main class="flex-1 relative group">
+            <textarea 
+                id="noteInput"
+                placeholder="Mulai mengetik sesuatu yang luar biasa..."
+                class="w-full h-full p-6 rounded-3xl glass-panel shadow-lg focus:outline-none focus:ring-4 focus:ring-pink-200 text-gray-700 text-lg leading-relaxed transition-all"
+            ></textarea>
+            
+            <!-- Floating Status -->
+            <div class="absolute bottom-6 right-6 flex gap-4 text-xs font-bold text-pink-400 uppercase tracking-widest pointer-events-none opacity-60 group-hover:opacity-100 transition-opacity">
+                <div id="charCount">0 Karakter</div>
+                <div id="wordCount">0 Kata</div>
+            </div>
+        </main>
+
+        <!-- Footer / Notification -->
+        <footer class="flex items-center justify-between px-4">
+            <p id="saveStatus" class="text-sm text-pink-300 italic">Menunggu perubahan...</p>
+            <div class="flex items-center gap-2">
+                <div class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                <span class="text-xs text-gray-400 font-medium">Auto-save Aktif</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 bg-pink-600 text-white px-6 py-3 rounded-full shadow-2xl transition-all duration-500 flex items-center gap-3">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMsg">Berhasil disimpan!</span>
+    </div>
+
+    <script>
+        const textarea = document.getElementById('noteInput');
+        const charCount = document.getElementById('charCount');
+        const wordCount = document.getElementById('wordCount');
+        const saveStatus = document.getElementById('saveStatus');
+        const toast = document.getElementById('toast');
+
+        // Load data dari LocalStorage saat pertama kali buka
+        window.onload = () => {
+            const savedNote = localStorage.getItem('pinky_note_content');
+            if (savedNote) {
+                textarea.value = savedNote;
+                updateStats();
+            }
+        };
+
+        // Fungsi Update Statistik & Auto Save
+        textarea.addEventListener('input', () => {
+            updateStats();
+            autoSave();
+        });
+
+        function updateStats() {
+            const text = textarea.value.trim();
+            charCount.innerText = `${textarea.value.length} Karakter`;
+            wordCount.innerText = `${text ? text.split(/\s+/).length : 0} Kata`;
+        }
+
+        let saveTimeout;
+        function autoSave() {
+            saveStatus.innerText = "Sedang mengetik...";
+            clearTimeout(saveTimeout);
+            
+            saveTimeout = setTimeout(() => {
+                localStorage.setItem('pinky_note_content', textarea.value);
+                const now = new Date();
+                saveStatus.innerText = `Terakhir disimpan: ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Fungsi Download
+        function downloadNote() {
+            const text = textarea.value;
+            if(!text) {
+                showToast("Tuliskan sesuatu dulu sebelum mengunduh!");
+                return;
+            }
+            const blob = new Blob([text], { type: 'text/plain' });
+            const anchor = document.createElement('a');
+            anchor.download = "catatanku.txt";
+            anchor.href = (window.webkitURL || window.URL).createObjectURL(blob);
+            anchor.dataset.downloadurl = ['text/plain', anchor.download, anchor.href].join(':');
+            anchor.click();
+            showToast("Catatan berhasil diunduh!");
+        }
+
+        // Fungsi Hapus
+        function clearNote() {
+            if(confirm("Apakah kamu yakin ingin menghapus semua tulisan ini?")) {
+                textarea.value = "";
+                localStorage.removeItem('pinky_note_content');
+                updateStats();
+                saveStatus.innerText = "Catatan dikosongkan.";
+                showToast("Catatan dihapus");
+            }
+        }
+
+        // UI Helpers
+        function showToast(msg) {
+            const toastMsg = document.getElementById('toastMsg');
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Shortcut keyboard (Ctrl + S untuk simpan manual/pemberitahuan)
+        document.addEventListener('keydown', e => {
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                localStorage.setItem('pinky_note_content', textarea.value);
+                showToast("Berhasil disimpan!");
+            }
+        });
+    </script>
+</body>
+</html>
